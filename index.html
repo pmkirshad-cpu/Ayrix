@@ -1,41 +1,71 @@
 <!doctype html><html lang="ml"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a6c8f">
 <title>Ayrix</title><link rel="manifest" href="manifest.json">
-<style>body{font:16px sans-serif;margin:0 auto;max-width:600px;padding:12px;background:#f2f6f8;color:#123}input,select,textarea,button{font:inherit;box-sizing:border-box;padding:10px;margin:4px 0;border:1px solid #bcd;border-radius:8px}input,select,textarea{width:100%}button{background:#0a6c8f;color:#fff}.c{background:#fff;border-radius:10px;padding:10px;margin:8px 0}</style>
-<h2>Ayrix · Ashpure Water Solutions</h2>
-<div><button onclick="tab='p';draw()">പെൻഡിംഗ്</button> <button onclick="tab='d';draw()">Installed</button> <button onclick="tab='s';draw()">സർവീസ്</button> <button onclick="edit()">+ ഓർഡർ</button></div>
-<div id="v"></div>
-<p><button onclick="backup()">ബാക്കപ്പ്</button> <label>ബാക്കപ്പ് തിരികെ എടുക്കാൻ<input type="file" onchange="restore(this.files[0])"></label></p>
+<style>
+*{box-sizing:border-box}body{font:15px system-ui,sans-serif;margin:0 auto;max-width:600px;background:#eef4f7;color:#132a36;padding-bottom:90px}
+header{background:linear-gradient(135deg,#0a6c8f,#12a0a8);color:#fff;padding:18px 16px;border-radius:0 0 22px 22px}header b{font-size:26px}header button{float:right;background:#fff3}
+nav{display:flex;gap:6px;padding:12px}nav button{flex:1;background:#fff;color:#132a36}nav .on{background:#0a6c8f;color:#fff}
+main{padding:0 12px}input,select,button,.b{font:inherit;border:0;border-radius:10px;padding:10px 12px}input,select{width:100%;border:1px solid #c5d8e0;margin:3px 0 10px;background:#fff}
+button,.b{background:#0a6c8f;color:#fff;display:inline-block;text-decoration:none;margin:3px 2px}.s{background:#e3f0f4;color:#0a6c8f}
+.c{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0001;border-left:5px solid #0a6c8f}.late{border-color:#d9534f}.c b{font-size:18px}
+#add{position:fixed;bottom:18px;right:18px;padding:16px 22px;border-radius:30px;box-shadow:0 4px 12px #0004}.r{display:flex;gap:6px}
+</style>
+<header><button onclick="settings()">⚙️</button><b>Ayrix</b><br>Ashpure Water Solutions</header>
+<nav id="n"></nav><main><input id="q" placeholder="🔍 പേര്, നമ്പർ, ടെക്നീഷ്യൻ" oninput="draw()"><div id="v"></div></main>
+<button id="add" onclick="edit()">+ ഓർഡർ</button>
 <script>
-let db=[],tab='p';try{db=JSON.parse(localStorage.irivo||'[]')}catch(e){}
 const $=id=>document.getElementById(id),v=$('v');
-const esc=s=>String(s||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const save=()=>localStorage.irivo=JSON.stringify(db);
+const load=(k)=>{try{return JSON.parse(localStorage[k]||'[]')}catch(e){return[]}};
+let db=load('irivo'),techs=load('ayrixTech'),tab='p';
+for(let o of db)if(o.tech&&!techs.some(t=>t.n==o.tech))techs.push({n:o.tech,p:o.techPhone||''});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{localStorage.irivo=JSON.stringify(db);localStorage.ayrixTech=JSON.stringify(techs)};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const due=(d,m)=>{let x=new Date(d+'T12:00');x.setMonth(x.getMonth()+m);return iso(x)};
-const wa=p=>{let n=(p||'').replace(/\D/g,'');return n.length==10?'91'+n:n};
+const today=()=>iso(new Date()),nice=d=>new Date(d+'T12:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const next=o=>{let x=new Date((o.last||o.done)+'T12:00');x.setMonth(x.getMonth()+(+o.every||3));return iso(x)};
+const wa=p=>{let n=String(p||'').replace(/\D/g,'');return n.length==10?'91'+n:n};
+const soon=()=>{let d=new Date();d.setDate(d.getDate()+7);return iso(d)};
+const models=['RO Swift','RO+UV','UV+UF','RO+UV+UF','Water Filter'];
 function draw(){
-let l=db.filter(o=>tab=='p'?!o.done:o.done);
-l.sort((a,b)=>tab=='s'?next(a).localeCompare(next(b)):a.date.localeCompare(b.date));
-v.innerHTML=l.map(o=>{let i=db.indexOf(o);return `<div class="c"><b>${esc(o.name||o.phone)}</b><br>${esc(o.phone)} · ${o.date} · ${esc(o.tech)}<br>${esc(o.model)} ${esc(o.note)}${o.done?'<br>Installed: '+o.done+'<br>അടുത്ത സർവീസ്: '+next(o):''}<br>
-<button onclick="edit(${i})">Edit</button> <button onclick="send(${i})">ടെക്നീഷ്യന്</button> <button onclick="cal(${i})">Calendar</button> ${o.done?`<button onclick="serviced(${i})">സർവീസ് ചെയ്തു</button>`:`<button onclick="done(${i})">Installed ✓</button>`} <button onclick="bill(${i})">ഇൻവോയ്സ്</button></div>`}).join('')||'<p>ഒന്നുമില്ല</p>'}
-const next=o=>due(o.last||o.done,o.every||3);
-function edit(i,pre){let o=db[i]||{date:iso(new Date()),every:3,...pre};
-const f=(k,t,type='text')=>`<label>${t}<input id="${k}" type="${type}" value="${esc(o[k])}"></label>`;
-v.innerHTML=f('name','പേര്')+f('phone','കസ്റ്റമർ നമ്പർ','tel')+f('loc','ലൊക്കേഷൻ ലിങ്ക്')+f('date','തീയതി','date')+f('tech','ടെക്നീഷ്യൻ')+f('techPhone','ടെക്നീഷ്യൻ നമ്പർ','tel')+f('model','മോഡൽ (ഉദാ: RO+UV)')+f('note','റിമാർക്സ്')+f('every','സർവീസ് ഇടവേള (മാസം)','number')+'<button id="ok">സേവ്</button>';
-$('ok').onclick=()=>{for(let k of ['name','phone','loc','date','tech','techPhone','model','note','every'])o[k]=$(k).value;o.every=+o.every||3;if(!o.phone||!o.date)return v.insertAdjacentText('beforeend','നമ്പറും തീയതിയും വേണം');if(!db[i])db.push(o);save();tab=o.done?'d':'p';draw()}}
-function send(i){let o=db[i];open('https://wa.me/'+wa(o.techPhone)+'?text='+encodeURIComponent([o.name,o.phone,o.loc,'തീയതി: '+o.date,o.model].filter(Boolean).join('\n')))}
-function cal(i){let o=db[i],d=o.date.replace(/-/g,''),n=new Date(o.date+'T12:00');n.setDate(n.getDate()+1);open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent((o.name||o.phone)+' - '+(o.tech||''))+'&dates='+d+'/'+iso(n).replace(/-/g,'')+'&details='+encodeURIComponent(o.phone+' '+(o.loc||'')))}
-function done(i){db[i].done=iso(new Date());save();draw()}
-function serviced(i){db[i].last=iso(new Date());save();draw()}
-function bill(i){let o=db[i];v.innerHTML=`<label>ഐറ്റം<input id="it" value="${esc(o.model)}"></label><label>തുക ₹<input id="am" type="number"></label><button id="mk">അയക്കുക</button>`;
-$('mk').onclick=()=>{let c=document.createElement('canvas');c.width=800;c.height=600;let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,800,600);x.fillStyle='#000';
-['Ashpure Water Solutions','INVOICE  '+iso(new Date()),'No: '+Date.now().toString().slice(-8),'To: '+(o.name||'')+' '+o.phone,'',$('it').value,'Total: ₹'+$('am').value].forEach((t,n)=>{x.font=(n?28:40)+'px sans-serif';x.fillText(t,40,70+n*70,720)});
+$('q').hidden=$('add').hidden=false;
+let sets={p:db.filter(o=>!o.done),d:db.filter(o=>o.done),s:db.filter(o=>o.done&&next(o)<=soon())};
+$('n').innerHTML=[['p','പെൻഡിംഗ്'],['d','Installed'],['s','സർവീസ്']].map(([k,t])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';draw()">${t} (${sets[k].length})</button>`).join('');
+let q=$('q').value.toLowerCase();
+let l=sets[tab].filter(o=>[o.name,o.phone,o.tech,o.model].join(' ').toLowerCase().includes(q));
+l.sort((a,b)=>tab=='s'?next(a).localeCompare(next(b)):tab=='d'?b.done.localeCompare(a.done):a.date.localeCompare(b.date));
+v.innerHTML=l.map(o=>{let i=db.indexOf(o),late=o.done?next(o)<=today():o.date<today();
+return `<div class="c ${late?'late':''}"><b>${esc(o.name||o.phone)}</b><br>📞 ${esc(o.phone)}<br>📅 ${nice(o.date)} · 👷 ${esc(o.tech||'-')}<br>💧 ${esc(o.model)} ${esc(o.note)}${o.done?`<br>✅ ${nice(o.done)} · സർവീസ്: ${nice(next(o))}`:''}<br>
+<a class="b s" href="tel:${esc(o.phone)}">Call</a><a class="b s" href="https://wa.me/${wa(o.phone)}">WhatsApp</a>${/^https?:/.test(o.loc)?`<a class="b s" target="_blank" href="${esc(o.loc)}">📍 Map</a>`:''}<br>
+<button onclick="send(${i})">ടെക്നീഷ്യന്</button>${tab=='s'?`<button onclick="db[${i}].last=today();save();draw()">സർവീസ് ചെയ്തു</button>`:o.done?'':`<button onclick="done(${i})">Installed ✓</button>`}<button onclick="bill(${i})">ഇൻവോയ്സ്</button><button class="s" onclick="cal(${i})">Calendar</button><button class="s" onclick="edit(${i})">Edit</button></div>`}).join('')||'<p align="center">ഒന്നുമില്ല</p>'}
+function page(h){$('q').hidden=$('add').hidden=true;v.innerHTML=h+'<button class="s" onclick="draw()">← തിരികെ</button>';scrollTo(0,0)}
+const f=(id,t,val,type='text',x='')=>`<label>${t}<input id="${id}" type="${type}" value="${esc(val)}" ${x}></label>`;
+function edit(i,pre){let o=db[i]||{date:today(),every:3,...pre};
+page(f('name','പേര്',o.name)+f('phone','നമ്പർ',o.phone,'tel')+f('loc','ലൊക്കേഷൻ ലിങ്ക്',o.loc)+f('date','തീയതി',o.date,'date')+
+`<label>ടെക്നീഷ്യൻ<select id="tech"><option value="">-- സെലക്ട് --</option>${techs.map(t=>`<option ${t.n==o.tech?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label>`+
+f('model','മോഡൽ',o.model,'text','list="m"')+`<datalist id="m">${models.map(m=>`<option value="${m}">`).join('')}</datalist>`+f('note','റിമാർക്സ്',o.note)+f('every','സർവീസ് ഇടവേള (മാസം)',o.every,'number')+'<button id="ok">സേവ്</button>');
+$('ok').onclick=()=>{if(!$('phone').value||!$('date').value)return alert('നമ്പറും തീയതിയും വേണം');
+for(let k of ['name','phone','loc','date','tech','model','note','every'])o[k]=$(k).value;
+o.techPhone=(techs.find(t=>t.n==o.tech)||{}).p||'';if(!db[i])db.push(o);save();tab=o.done?'d':'p';draw()}}
+function settings(){page('<h3>ടെക്നീഷ്യന്മാർ</h3>'+techs.map((t,i)=>`<div class="c">${esc(t.n)} · ${esc(t.p)} <button class="s" onclick="if(confirm('ഒഴിവാക്കണോ?')){techs.splice(${i},1);save();settings()}">✕</button></div>`).join('')+f('tn','പേര്','')+f('tp','WhatsApp നമ്പർ','','tel')+'<button onclick="addTech()">ചേർക്കുക</button><h3>ബാക്കപ്പ്</h3><button onclick="backup()">ബാക്കപ്പ് എടുക്കുക</button><label>തിരികെ എടുക്കാൻ<input type="file" onchange="restore(this.files[0])"></label>')}
+function addTech(){let n=$('tn').value.trim(),p=$('tp').value;if(!n)return;let t=techs.find(t=>t.n==n);t?t.p=p:techs.push({n,p});save();settings()}
+function send(i){let o=db[i],p=(techs.find(t=>t.n==o.tech)||{}).p||o.techPhone;if(!p)return alert('⚙️ തുറന്ന് ടെക്നീഷ്യന്റെ നമ്പർ ചേർക്കുക');
+open('https://wa.me/'+wa(p)+'?text='+encodeURIComponent(['*പുതിയ വർക്ക്*',o.name,o.phone,o.loc,'തീയതി: '+nice(o.date),o.model,o.note].filter(Boolean).join('\n')))}
+function cal(i){let o=db[i],n=new Date(o.date+'T12:00');n.setDate(n.getDate()+1);open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent((o.name||o.phone)+' - '+(o.tech||''))+'&dates='+o.date.replace(/-/g,'')+'/'+iso(n).replace(/-/g,'')+'&details='+encodeURIComponent(o.phone+' '+(o.loc||'')))}
+function done(i){if(!confirm('Installed ആയി മാർക്ക് ചെയ്യട്ടെ?'))return;db[i].done=today();save();draw()}
+const row=(a='',b='')=>`<div class="r"><input class="it" placeholder="ഐറ്റം" value="${esc(a)}"><input class="am" type="number" placeholder="₹" value="${esc(b)}" style="width:40%"></div>`;
+function bill(i){let o=db[i];page('<h3>ഇൻവോയ്സ്</h3><div id="rows">'+(o.items||[[o.model,'']]).map(r=>row(...r)).join('')+`</div><button class="s" onclick="$('rows').insertAdjacentHTML('beforeend',row())">+ ഐറ്റം</button><button id="mk">അയക്കുക</button>`);
+$('mk').onclick=()=>{let am=[...document.querySelectorAll('.am')];o.items=[...document.querySelectorAll('.it')].map((e,n)=>[e.value,am[n].value]).filter(r=>r[0]||r[1]);save();
+let c=document.createElement('canvas');c.width=800;c.height=440+o.items.length*55;let x=c.getContext('2d');
+const t=(s,a,y,size=28,col='#132a36',al='left',w)=>{x.font=size+'px sans-serif';x.fillStyle=col;x.textAlign=al;x.fillText(s,a,y,w)};
+x.fillStyle='#fff';x.fillRect(0,0,800,c.height);x.fillStyle='#0a6c8f';x.fillRect(0,0,800,130);
+t('Ashpure Water Solutions',40,80,44,'#fff');t('INVOICE',40,185,34);t(nice(today()),760,185,26,'#555','right');t('To: '+(o.name||'')+' '+o.phone,40,235,28,'#132a36','left',720);
+let y=300,sum=0;for(let[a,b]of o.items){t(a,40,y,28,'#132a36','left',500);t('₹'+(+b||0),760,y,28,'#132a36','right');sum+=+b||0;y+=55}
+x.fillRect(40,y-25,720,3);t('Total',40,y+30,36);t('₹'+sum.toLocaleString('en-IN'),760,y+30,36,'#0a6c8f','right');t('Thank you!',400,y+100,26,'#777','center');
 c.toBlob(b=>{let file=new File([b],'invoice.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else dl(b,'invoice.png')})}}
 function dl(b,n){let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()}
-function backup(){dl(new Blob([JSON.stringify(db)]),'ayrix-backup-'+iso(new Date())+'.json')}
-async function restore(f){try{let d=JSON.parse(await f.text());if(Array.isArray(d)){db=d;save();draw()}}catch(e){v.textContent='ഈ ഫയൽ വായിക്കാൻ പറ്റിയില്ല'}}
-draw();
-let q=new URLSearchParams(location.search),s=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ');
+function backup(){dl(new Blob([JSON.stringify({db,techs})]),'ayrix-backup-'+today()+'.json')}
+async function restore(file){try{let d=JSON.parse(await file.text()),o=Array.isArray(d)?d:d.db;if(!Array.isArray(o))throw 0;if(!confirm('ഇപ്പോഴുള്ള ഡാറ്റ മാറ്റി ബാക്കപ്പ് ഇടട്ടെ?'))return;db=o;if(d.techs)techs=d.techs;save();draw()}catch(e){alert('ഫയൽ വായിക്കാൻ പറ്റിയില്ല')}}
+save();draw();
+let p=new URLSearchParams(location.search),s=[p.get('title'),p.get('text'),p.get('url')].filter(Boolean).join(' ');
 if(s){let loc=(s.match(/https?:\/\/\S+/)||[''])[0],phone=(s.replace(loc,'').match(/\+?\d[\d \-]{8,}\d/)||[''])[0];edit(undefined,{loc,phone});history.replaceState(0,'','./')}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></html>
