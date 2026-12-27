@@ -2,14 +2,14 @@
 <title>Ayrix</title><link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box}body{font:15px system-ui,sans-serif;margin:0 auto;max-width:600px;background:#eef4f7;color:#132a36;padding-bottom:90px}
-header{background:linear-gradient(135deg,#0a6c8f,#12a0a8);color:#fff;padding:18px 16px;border-radius:0 0 22px 22px}header b{font-size:26px}header button{float:right;background:#fff3}
+header{background:#fff;padding:12px 16px;border-radius:0 0 22px 22px;box-shadow:0 2px 8px #0001}header b{font-size:20px;color:#0565a5}header button{float:right;background:#e3f0f4}header img{display:block;width:100%;margin-top:6px}
 nav{display:flex;gap:6px;padding:12px}nav button{flex:1;background:#fff;color:#132a36}nav .on{background:#0a6c8f;color:#fff}
 main{padding:0 12px}input,select,button,.b{font:inherit;border:0;border-radius:10px;padding:10px 12px}input,select{width:100%;border:1px solid #c5d8e0;margin:3px 0 10px;background:#fff}
 button,.b{background:#0a6c8f;color:#fff;display:inline-block;text-decoration:none;margin:3px 2px}.s{background:#e3f0f4;color:#0a6c8f}
 .c{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0001;border-left:5px solid #0a6c8f}.late{border-color:#d9534f}.c b{font-size:18px}
 #add{position:fixed;bottom:18px;right:18px;padding:16px 22px;border-radius:30px;box-shadow:0 4px 12px #0004}.r{display:flex;gap:6px}
 </style>
-<header><button onclick="settings()">⚙️</button><b>Ayrix</b><br>Ashpure Water Solutions</header>
+<header><button onclick="settings()">⚙️</button><b>Ayrix</b><img id="logo" src="logo.png" alt="Ashpure Water Solutions"></header>
 <nav id="n"></nav><main><input id="q" placeholder="🔍 പേര്, നമ്പർ, ടെക്നീഷ്യൻ" oninput="draw()"><div id="v"></div></main>
 <button id="add" onclick="edit()">+ ഓർഡർ</button>
 <script>
@@ -39,9 +39,10 @@ return `<div class="c ${late?'late':''}"><b>${esc(o.name||o.phone)}</b><br>📞 
 function page(h){$('q').hidden=$('add').hidden=true;v.innerHTML=h+'<button class="s" onclick="draw()">← തിരികെ</button>';scrollTo(0,0)}
 const f=(id,t,val,type='text',x='')=>`<label>${t}<input id="${id}" type="${type}" value="${esc(val)}" ${x}></label>`;
 function edit(i,pre){let o=db[i]||{date:today(),every:3,...pre};
-page(f('name','പേര്',o.name)+f('phone','നമ്പർ',o.phone,'tel')+f('loc','ലൊക്കേഷൻ ലിങ്ക്',o.loc)+f('date','തീയതി',o.date,'date')+
+page((navigator.contacts?.select?'<button id="pick">📇 കോണ്ടാക്റ്റിൽ നിന്ന് എടുക്കുക</button><br>':'')+f('name','പേര്',o.name)+f('phone','നമ്പർ',o.phone,'tel')+f('loc','ലൊക്കേഷൻ ലിങ്ക്',o.loc)+f('date','തീയതി',o.date,'date')+
 `<label>ടെക്നീഷ്യൻ<select id="tech"><option value="">-- സെലക്ട് --</option>${techs.map(t=>`<option ${t.n==o.tech?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label>`+
 f('model','മോഡൽ',o.model,'text','list="m"')+`<datalist id="m">${models.map(m=>`<option value="${m}">`).join('')}</datalist>`+f('note','റിമാർക്സ്',o.note)+f('every','സർവീസ് ഇടവേള (മാസം)',o.every,'number')+'<button id="ok">സേവ്</button>');
+if($('pick'))$('pick').onclick=async()=>{try{let[c]=await navigator.contacts.select(['name','tel']);if(!c)return;$('name').value=c.name?.[0]||'';$('phone').value=(c.tel?.[0]||'').replace(/[^\d+]/g,'')}catch(e){alert('കോണ്ടാക്റ്റ് എടുക്കാൻ പറ്റിയില്ല')}};
 $('ok').onclick=()=>{if(!$('phone').value||!$('date').value)return alert('നമ്പറും തീയതിയും വേണം');
 for(let k of ['name','phone','loc','date','tech','model','note','every'])o[k]=$(k).value;
 o.techPhone=(techs.find(t=>t.n==o.tech)||{}).p||'';if(!db[i])db.push(o);save();tab=o.done?'d':'p';draw()}}
@@ -54,10 +55,9 @@ function done(i){if(!confirm('Installed ആയി മാർക്ക് ചെ�
 const row=(a='',b='')=>`<div class="r"><input class="it" placeholder="ഐറ്റം" value="${esc(a)}"><input class="am" type="number" placeholder="₹" value="${esc(b)}" style="width:40%"></div>`;
 function bill(i){let o=db[i];page('<h3>ഇൻവോയ്സ്</h3><div id="rows">'+(o.items||[[o.model,'']]).map(r=>row(...r)).join('')+`</div><button class="s" onclick="$('rows').insertAdjacentHTML('beforeend',row())">+ ഐറ്റം</button><button id="mk">അയക്കുക</button>`);
 $('mk').onclick=()=>{let am=[...document.querySelectorAll('.am')];o.items=[...document.querySelectorAll('.it')].map((e,n)=>[e.value,am[n].value]).filter(r=>r[0]||r[1]);save();
-let c=document.createElement('canvas');c.width=800;c.height=440+o.items.length*55;let x=c.getContext('2d');
+let c=document.createElement('canvas');c.width=800;c.height=540+o.items.length*55;let x=c.getContext('2d');
 const t=(s,a,y,size=28,col='#132a36',al='left',w)=>{x.font=size+'px sans-serif';x.fillStyle=col;x.textAlign=al;x.fillText(s,a,y,w)};
-x.fillStyle='#fff';x.fillRect(0,0,800,c.height);x.fillStyle='#0a6c8f';x.fillRect(0,0,800,130);
-t('Ashpure Water Solutions',40,80,44,'#fff');t('INVOICE',40,185,34);t(nice(today()),760,185,26,'#555','right');t('To: '+(o.name||'')+' '+o.phone,40,235,28,'#132a36','left',720);
+x.fillStyle='#fff';x.fillRect(0,0,800,c.height);let g=$('logo'),h=g.naturalWidth?720*g.naturalHeight/g.naturalWidth:0;if(h)x.drawImage(g,40,20,720,h);else t('Ashpure Water Solutions',40,80,44,'#0565a5');x.translate(0,Math.max(0,h-100));t('INVOICE',40,185,34);t(nice(today()),760,185,26,'#555','right');t('To: '+(o.name||'')+' '+o.phone,40,235,28,'#132a36','left',720);
 let y=300,sum=0;for(let[a,b]of o.items){t(a,40,y,28,'#132a36','left',500);t('₹'+(+b||0),760,y,28,'#132a36','right');sum+=+b||0;y+=55}
 x.fillRect(40,y-25,720,3);t('Total',40,y+30,36);t('₹'+sum.toLocaleString('en-IN'),760,y+30,36,'#0a6c8f','right');t('Thank you!',400,y+100,26,'#777','center');
 c.toBlob(b=>{let file=new File([b],'invoice.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else dl(b,'invoice.png')})}}
